@@ -2499,13 +2499,13 @@ function Overlays:SetMobileButton(on)
             local button = window.Maid:Give(Util.New("TextButton", {
                 Name = "MenuButton", Text = "", AutoButtonColor = false,
                 Size = config.Size or UDim2.fromOffset(188, 42),
-                BackgroundColor3 = Color3.fromRGB(10, 13, 20), BackgroundTransparency = 0.12,
+                Theme = {BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.min(t.SurfaceTransparency, 0.12) end},
                 Parent = Layer.Hud,
             }))
             Util.Corner(UDim.new(0, 14), button)
             Util.Stroke(button, "Accent", function() return 0.35 end, 1)
             Util.New("UIGradient", {
-                Color = ColorSequence.new(Color3.fromRGB(16, 22, 34), Color3.fromRGB(6, 8, 13)),
+                Theme = {Color = function(t) return ColorSequence.new(t.Surface, t.Background) end},
                 Rotation = 18, Parent = button,
             })
             Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
@@ -2514,29 +2514,23 @@ function Overlays:SetMobileButton(on)
             Util.New("TextLabel", {
                 Size = UDim2.new(1, -66, 0, 20), Position = UDim2.fromOffset(44, 3),
                 BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
-                TextColor3 = Color3.fromRGB(235, 241, 255), Font = Enum.Font.GothamBold,
+                Theme = {TextColor3 = "Text"}, Font = Enum.Font.GothamBold,
                 TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
             })
             Util.New("TextLabel", {
                 Size = UDim2.new(1, -66, 0, 15), Position = UDim2.fromOffset(44, 21),
                 BackgroundTransparency = 1, Text = config.Subtitle or "OPEN MENU",
-                TextColor3 = Color3.fromRGB(128, 150, 181), Font = Enum.Font.GothamMedium,
+                Theme = {TextColor3 = "SubText"}, Font = Enum.Font.GothamMedium,
                 TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
             })
-            local scale = Util.New("UIScale", {Scale = 1, Parent = button})
-            window.Maid:Give(button.MouseEnter:Connect(function() Util.Tween(scale, 0.18, {Scale = 1.05}) end))
-            window.Maid:Give(button.MouseLeave:Connect(function() Util.Tween(scale, 0.18, {Scale = 1}) end))
+            local statusDot = Util.New("Frame", {Size=UDim2.fromOffset(6,6), Position=UDim2.new(1,-21,0.5,-3), Theme={BackgroundColor3="Accent"}, Parent=button})
+            Util.Corner(UDim.new(1,0), statusDot)
             local position = config.Position or UDim2.new(0.5, -94, 0, 14)
             restore(window, "IslandPos", button, function(bounds)
                 return Vector2.new(bounds.X * position.X.Scale + position.X.Offset,
                     bounds.Y * position.Y.Scale + position.Y.Offset)
             end)
-            window.Maid:Give(Drag.Attach(button, button, {
-                Margin = 10, Scale = function() return Layer.Scale end,
-                OnEnd = function(moved)
-                    if moved then savePosition(window, "IslandPos", button) else window:Toggle() end
-                end,
-            }))
+            window.Maid:Give(button.Activated:Connect(function() window:Toggle() end))
             self.Mobile = button
             self.Mobile.Visible = true
             return
