@@ -2498,39 +2498,59 @@ function Overlays:SetMobileButton(on)
         if config.Style == "Island" then
             local button = window.Maid:Give(Util.New("TextButton", {
                 Name = "MenuButton", Text = "", AutoButtonColor = false,
-                Size = config.Size or UDim2.fromOffset(188, 42),
-                Theme = {BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.min(t.SurfaceTransparency, 0.12) end},
-                Parent = Layer.Hud,
+                Size = config.Size or UDim2.fromOffset(340, 40),
+                Theme = {BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency, 0.24) end},
+                Parent = Layer.Overlay,
             }))
-            Util.Corner(UDim.new(0, 14), button)
+            Util.Corner(UDim.new(1, 0), button)
             Util.Stroke(button, "Accent", function() return 0.35 end, 1)
             Util.New("UIGradient", {
                 Theme = {Color = function(t) return ColorSequence.new(t.Surface, t.Background) end},
                 Rotation = 18, Parent = button,
             })
             Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
-                Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(8, 7), Parent = button,
+                Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(10, 6), Parent = button,
             })
             Util.New("TextLabel", {
-                Size = UDim2.new(1, -66, 0, 20), Position = UDim2.fromOffset(44, 3),
+                Size = UDim2.fromOffset(94, 40), Position = UDim2.fromOffset(43, 0),
                 BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
                 Theme = {TextColor3 = "Text"}, Font = Enum.Font.GothamBold,
                 TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
             })
-            Util.New("TextLabel", {
-                Size = UDim2.new(1, -66, 0, 15), Position = UDim2.fromOffset(44, 21),
-                BackgroundTransparency = 1, Text = config.Subtitle or "OPEN MENU",
+            local status = Util.New("TextLabel", {
+                Size = UDim2.fromOffset(70, 40), Position = UDim2.fromOffset(137, 0),
+                BackgroundTransparency = 1, Text = config.Status or "Active",
                 Theme = {TextColor3 = "SubText"}, Font = Enum.Font.GothamMedium,
-                TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
+                TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
             })
-            local statusDot = Util.New("Frame", {Size=UDim2.fromOffset(6,6), Position=UDim2.new(1,-21,0.5,-3), Theme={BackgroundColor3="Accent"}, Parent=button})
-            Util.Corner(UDim.new(1,0), statusDot)
-            local position = config.Position or UDim2.new(0.5, -94, 0, 14)
+            local stats = Util.New("TextLabel", {
+                Size = UDim2.new(1, -225, 1, 0), Position = UDim2.fromOffset(207, 0),
+                BackgroundTransparency = 1, Text = "-- fps · --ms",
+                Theme = {TextColor3 = "SubText"}, Font = Enum.Font.Code,
+                TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, Parent = button,
+            })
+            Util.New("TextLabel", {Size=UDim2.fromOffset(18,40), Position=UDim2.new(1,-22,0,0),
+                BackgroundTransparency=1, Text="⌄", Theme={TextColor3="SubText"},
+                Font=Enum.Font.GothamBold, TextSize=15, Parent=button})
+            local frames, elapsed = 0, 0
+            window.Maid:Give(Services.RunService.Heartbeat:Connect(function(dt)
+                frames += 1; elapsed += dt
+                if elapsed < 1 then return end
+                local fps = math.floor(frames / elapsed + 0.5)
+                local ping = 0
+                pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
+                stats.Text = string.format("%d fps · %dms", fps, ping)
+                frames, elapsed = 0, 0
+            end))
+            local position = config.Position or UDim2.new(0.5, -170, 0, 14)
             restore(window, "IslandPos", button, function(bounds)
                 return Vector2.new(bounds.X * position.X.Scale + position.X.Offset,
                     bounds.Y * position.Y.Scale + position.Y.Offset)
             end)
-            window.Maid:Give(button.Activated:Connect(function() window:Toggle() end))
+            window.Maid:Give(button.Activated:Connect(function()
+                window:Toggle()
+                status.Text = window.Visible and "Active" or "Hidden"
+            end))
             self.Mobile = button
             self.Mobile.Visible = true
             return
