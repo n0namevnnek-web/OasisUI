@@ -2504,6 +2504,10 @@ function Overlays:SetMobileButton(on)
             }))
             Util.Corner(UDim.new(0, 14), button)
             Util.Stroke(button, "Accent", function() return 0.35 end, 1)
+            Util.New("UIGradient", {
+                Color = ColorSequence.new(Color3.fromRGB(16, 22, 34), Color3.fromRGB(6, 8, 13)),
+                Rotation = 18, Parent = button,
+            })
             Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
                 Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(8, 7), Parent = button,
             })
@@ -2551,6 +2555,11 @@ function Overlays:SetMobileButton(on)
             Theme = { BackgroundColor3 = "Accent", BackgroundTransparency = function() return 0.78 end },
             Parent = button,
         })
+            local statusDot = Util.New("Frame", {
+                Size = UDim2.fromOffset(6, 6), Position = UDim2.new(1, -21, 0.5, -3),
+                BackgroundColor3 = Color3.fromRGB(73, 207, 168), Parent = button,
+            })
+            Util.Corner(UDim.new(1, 0), statusDot)
         Util.Corner(UDim.new(1, 0), glow)
         local logoShadow = Util.Icon(window.Def.Icon or "sparkles", {
             Size = UDim2.fromOffset(25, 25), AnchorPoint = Vector2.new(0.5, 0.5),
