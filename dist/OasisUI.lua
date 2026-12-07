@@ -4999,9 +4999,6 @@ function Window:_build()
         Scale = function() return self:GetScale() end,
         Enabled = function()
             if def.Draggable == false then return false end
-            -- The compact bar behaves like WindUI: it is pinned to the top
-            -- centre and cannot accidentally be dragged off-screen.
-            if self.Minimized then return false end
             local point = Util.Pointer()
             if Util.Contains(actions, point) then return false end
             local ok, objects = pcall(function()
@@ -5024,7 +5021,11 @@ function Window:_build()
             if not moved then return end
             local viewport = Layer.Bounds()
             local center = root.AbsolutePosition + root.AbsoluteSize / 2
-            self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
+            if self.Minimized then
+                self.Interface.MinimizedPosition = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - (TOP / 2 + 8)) }
+            else
+                self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
+            end
             self:SaveState()
         end,
     }))
@@ -5491,7 +5492,9 @@ function Window:SetMinimized(minimized)
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
         local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 48 + 90, 240)
-        local pinned = UDim2.new(0.5, 0, 0, TOP / 2 + 8)
+        local saved = self.Interface.MinimizedPosition
+        local pinned = UDim2.new(0.5, type(saved) == "table" and tonumber(saved[1]) or 0,
+            0, TOP / 2 + 8 + (type(saved) == "table" and tonumber(saved[2]) or 0))
         local tween = Util.Tween(root, 0.35, {
             Size = UDim2.fromOffset(width, TOP),
             Position = pinned,

@@ -648,7 +648,11 @@ function Window:_build()
             if not moved then return end
             local viewport = Layer.Bounds()
             local center = root.AbsolutePosition + root.AbsoluteSize / 2
-            self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
+            if self.Minimized then
+                self.Interface.MinimizedPosition = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - 28) }
+            else
+                self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
+            end
             self:SaveState()
         end,
     }))
@@ -1056,15 +1060,21 @@ function Window:SetMinimized(minimized)
     local root = self.Root
     if self.Minimized then
         self._restoreSize = root.Size
+        self._restorePosition = root.Position
         self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = false, false, false
         self.TopDivider.Visible, self.Grip.Visible = false, false
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
         local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 48 + 90, 240)
-        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP) })
+        local saved = self.Interface.MinimizedPosition
+        local compactX = type(saved) == "table" and tonumber(saved[1]) or 0
+        local compactY = type(saved) == "table" and tonumber(saved[2]) or 0
+        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP),
+            Position = UDim2.new(0.5, compactX, 0, 28 + compactY) })
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
-        local tween = Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size })
+        local tween = Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size,
+            Position = self._restorePosition or UDim2.new(0.5, self.Interface.Position[1], 0.5, self.Interface.Position[2]) })
         local function show()
             self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
             self.TopDivider.Visible, self.Grip.Visible = true, self.Def.Resizable ~= false
