@@ -2494,6 +2494,49 @@ end
 function Overlays:SetMobileButton(on)
     local window = self.Window
     if on and not self.Mobile then
+        local config = type(window.Def.OpenButton) == "table" and window.Def.OpenButton or {}
+        if config.Style == "Island" then
+            local button = window.Maid:Give(Util.New("TextButton", {
+                Name = "MenuButton", Text = "", AutoButtonColor = false,
+                Size = config.Size or UDim2.fromOffset(188, 42),
+                BackgroundColor3 = Color3.fromRGB(10, 13, 20), BackgroundTransparency = 0.12,
+                Parent = Layer.Hud,
+            }))
+            Util.Corner(UDim.new(0, 14), button)
+            Util.Stroke(button, "Accent", function() return 0.35 end, 1)
+            Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
+                Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(8, 7), Parent = button,
+            })
+            Util.New("TextLabel", {
+                Size = UDim2.new(1, -66, 0, 20), Position = UDim2.fromOffset(44, 3),
+                BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
+                TextColor3 = Color3.fromRGB(235, 241, 255), Font = Enum.Font.GothamBold,
+                TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
+            })
+            Util.New("TextLabel", {
+                Size = UDim2.new(1, -66, 0, 15), Position = UDim2.fromOffset(44, 21),
+                BackgroundTransparency = 1, Text = config.Subtitle or "OPEN MENU",
+                TextColor3 = Color3.fromRGB(128, 150, 181), Font = Enum.Font.GothamMedium,
+                TextSize = 9, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
+            })
+            local scale = Util.New("UIScale", {Scale = 1, Parent = button})
+            window.Maid:Give(button.MouseEnter:Connect(function() Util.Tween(scale, 0.18, {Scale = 1.05}) end))
+            window.Maid:Give(button.MouseLeave:Connect(function() Util.Tween(scale, 0.18, {Scale = 1}) end))
+            local position = config.Position or UDim2.new(0.5, -94, 0, 14)
+            restore(window, "IslandPos", button, function(bounds)
+                return Vector2.new(bounds.X * position.X.Scale + position.X.Offset,
+                    bounds.Y * position.Y.Scale + position.Y.Offset)
+            end)
+            window.Maid:Give(Drag.Attach(button, button, {
+                Margin = 10, Scale = function() return Layer.Scale end,
+                OnEnd = function(moved)
+                    if moved then savePosition(window, "IslandPos", button) else window:Toggle() end
+                end,
+            }))
+            self.Mobile = button
+            self.Mobile.Visible = true
+            return
+        end
         local button = window.Maid:Give(Util.New("ImageButton", {
             Name = "MenuButton",
             Size = UDim2.fromOffset(38, 38),
