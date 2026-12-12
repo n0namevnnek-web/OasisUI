@@ -525,8 +525,9 @@ function Overlays:_buildLiquidOpenButton(config)
     end
     local function clampIsland()
         local bounds, size, point = Layer.Bounds(), root.AbsoluteSize, root.AbsolutePosition
+        local topInset = Services.GuiService:GetGuiInset().Y
         placeAt(Vector2.new(math.clamp(point.X, 0, math.max(0, bounds.X - size.X)),
-            math.clamp(point.Y, 0, math.max(0, bounds.Y - size.Y))))
+            math.clamp(point.Y, topInset + 4, math.max(topInset + 4, bounds.Y - size.Y))))
     end
     local saved = window.Interface.IslandPos
     local initialPoint
@@ -539,7 +540,8 @@ function Overlays:_buildLiquidOpenButton(config)
             if home.X.Scale == 0.5 then x -= width / 2 end
             initialPoint = Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset)
         else
-            initialPoint = Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16)
+            local topInset = Services.GuiService:GetGuiInset().Y
+            initialPoint = Vector2.new(math.floor((bounds.X - width) / 2), topInset + (compact and 6 or 12))
         end
     end
     placeAt(initialPoint)
