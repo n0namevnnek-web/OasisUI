@@ -9391,7 +9391,8 @@ function Dropdown:_open(field, chevron)
                         Parent = button,
                     })
                     if option.Icon then
-                        Util.Icon(option.Icon, { Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(x, 6), Color = "TextDim", ZIndex = 103, Parent = button })
+                        local asset = type(option.Icon) == "string" and option.Icon:find("^rbxassetid://") ~= nil
+                        Util.Icon(option.Icon, { Size = UDim2.fromOffset(14, 14), Position = UDim2.fromOffset(x, 6), Color = asset and Color3.new(1, 1, 1) or "TextDim", ZIndex = 103, Parent = button })
                         x += 20
                     end
                     entry.Title = Util.Label({
@@ -9477,6 +9478,13 @@ function Dropdown:Render(parent, maid)
             if not self.Locked then Util.Safe(action.Callback, self.Value) end
         end)
     end
+    local selectedIcon = Util.Icon("circle", {
+        Size = UDim2.fromOffset(16, 16),
+        Position = UDim2.new(0, 9, 0.5, -8),
+        Color = Color3.new(1, 1, 1),
+        Visible = false,
+        Parent = field,
+    })
     local text = Util.Label({
         TextSize = 12,
         Weight = Enum.FontWeight.Medium,
@@ -9516,12 +9524,22 @@ function Dropdown:Render(parent, maid)
     })
 
     local function paint()
+        local option
+        if self.Multi then
+            if #self.Value == 1 then option = self:_find(self.Value[1]) end
+        elseif self.Value then
+            option = self:_find(self.Value)
+        end
+        local icon = option and option.Icon
+        selectedIcon.Visible = icon ~= nil
+        if icon then selectedIcon.Image = Util.IconId(icon) or "" end
         text.Text = self:DisplayText() or (self.Def.Placeholder or (self.Multi and "None selected" or "Select..."))
         Theme.Refresh(text)
         local many = self.Multi and #self.Value > 0
         badge.Visible = many
         count.Text = many and tostring(#self.Value) or ""
-        text.Size = UDim2.new(1, many and -76 or -54, 1, 0)
+        text.Position = UDim2.fromOffset(icon and 30 or 10, 0)
+        text.Size = UDim2.new(1, (many and -76 or -54) - (icon and 20 or 0), 1, 0)
     end
     paint()
     maid:Give(self.Changed:Connect(paint))
