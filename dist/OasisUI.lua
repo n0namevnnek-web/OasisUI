@@ -5600,6 +5600,7 @@ function Window:SetMinimized(minimized)
     Popup.CloseAll()
     local root = self.Root
     if self.Minimized then
+        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
         self._restoreSize = root.Size
         self._restorePosition = root.Position
         self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = false, false, false
@@ -5610,10 +5611,18 @@ function Window:SetMinimized(minimized)
         local saved = self.Interface.MinimizedPosition
         local compactX = type(saved) == "table" and tonumber(saved[1]) or 0
         local compactY = type(saved) == "table" and tonumber(saved[2]) or 0
-        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP),
+        local tween = Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP),
             Position = UDim2.new(0.5, compactX, 0, 28 + compactY) })
+        local finishMinimize = function()
+            if not self.Minimized or not root.Parent then return end
+            root.Visible = false
+            if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
+        end
+        if tween then tween.Completed:Once(finishMinimize) else finishMinimize() end
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
+        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
+        root.Visible = true
         local tween = Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size,
             Position = self._restorePosition or UDim2.new(0.5, self.Interface.Position[1], 0.5, self.Interface.Position[2]) })
         local function show()
@@ -5624,9 +5633,6 @@ function Window:SetMinimized(minimized)
         end
         if tween then tween.Completed:Once(show) else show() end
         self.MinimizeIcon.Image = Util.IconId("minus")
-    end
-    if self.Overlays and self.Overlays.SetMinimizeButtonVisible then
-        self.Overlays:SetMinimizeButtonVisible(self.Minimized)
     end
 end
 
