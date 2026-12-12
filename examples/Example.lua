@@ -26,6 +26,7 @@ local Window = OasisUI:CreateWindow({
     Theme = "Sapphire",
     ToggleKey = Enum.KeyCode.RightShift,
     CloseAction = "Confirm",
+    OpenButton = { Style = "Liquid", Title = "OasisUI", Status = "Showcase", Logo = "sparkles" },
     User = {
         Name = LocalPlayer and LocalPlayer.Name or "NONAMEVNN05",
         Subtitle = "Showcase user",

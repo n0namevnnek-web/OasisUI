@@ -1133,6 +1133,10 @@ function Window:Toggle()
     self:SetVisible(not self.Visible)
 end
 
+function Window:SetOpenButtonStatus(value)
+    self.Overlays:SetOpenButtonStatus(value)
+end
+
 function Window:SetTitle(text)
     self.TitleLabel.Text = text
 end

@@ -18,6 +18,19 @@ The showcase ([examples/Example.lua](examples/Example.lua)) is a mock script hub
 world features as dummies) plus a tab for every element group with each option. It does not change anything
 in the game.
 
+The [NNVN Hub full menu preview](examples/NNVN_King_Legacy_Menu.lua) shows the King Legacy tab and sub-tab
+layout with UI-only controls:
+
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/n0namevnnek-web/OasisUI/main/examples/NNVN_King_Legacy_Menu.lua"))()
+```
+
+The default open button is a theme-aware, draggable island at the top of the screen. Click it to expand
+the **Hide UI** and **Center** actions; when the menu is hidden, click it to reopen the menu. Its position is
+saved with the window. Set `OpenButton = false` to hide it, or `OpenButton = { Style = "Classic" }` for the
+small circular button. Set `OpenButton = { Style = "Liquid", Title = "NNVN Hub", Logo = "rbxassetid://..." }`
+to customize the island. `Window:SetOpenButtonStatus("Farming")` updates the status text.
+
 ## Installation
 
 Pin a version for scripts you ship. A tag's file never changes after it is published:

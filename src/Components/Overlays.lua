@@ -439,67 +439,159 @@ end
 
 -- mobile button ---------------------------------------------------------------
 
+function Overlays:_buildLiquidOpenButton(config)
+    local window = self.Window
+    local compact = Util.Touch()
+    local width, height = compact and 210 or 350, compact and 30 or 42
+    local openWidth, openHeight = compact and 260 or 420, compact and 68 or 88
+    local root = window.Maid:Give(Util.New("Frame", {
+        Name = "MenuButton", Active = true, ClipsDescendants = true,
+        Size = UDim2.fromOffset(width, height),
+        Theme = { BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency or 0, 0.08) end },
+        Parent = Layer.Overlay,
+    }))
+    local corner = Util.Corner(UDim.new(0, compact and 15 or 21), root)
+    local hover = false
+    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.3 or 0.65 end, 1)
+    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new(t.Surface, t.Background) end }, Parent = root })
+    local bar = Util.New("TextButton", {
+        Name = "IslandBar", Size = UDim2.new(1, 0, 0, height), Text = "", AutoButtonColor = false,
+        BackgroundTransparency = 1, Parent = root,
+    })
+    Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
+        Size = UDim2.fromOffset(compact and 15 or 20, compact and 15 or 20),
+        Position = UDim2.new(0, compact and 8 or 14, 0.5, compact and -7 or -10),
+        Color = Color3.new(1, 1, 1), Parent = bar,
+    })
+    local name = Util.New("TextLabel", {
+        Position = UDim2.fromOffset(compact and 26 or 38, 0), Size = UDim2.fromOffset(compact and 82 or 130, height),
+        BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
+        TextSize = compact and 11 or 14, Font = Enum.Font.GothamBold,
+        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+        Theme = { TextColor3 = "Text" }, Parent = bar,
+    })
+    local status = Util.New("TextLabel", {
+        Position = UDim2.fromOffset(compact and 111 or 170, 0), Size = UDim2.fromOffset(compact and 50 or 75, height),
+        BackgroundTransparency = 1, Text = config.Status or "Active",
+        TextSize = compact and 10 or 12, Font = Enum.Font.Gotham,
+        TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+        Theme = { TextColor3 = "SubText" }, Parent = bar,
+    })
+    local stats = Util.New("TextLabel", {
+        Position = UDim2.new(1, compact and -86 or -126, 0, 0), Size = UDim2.fromOffset(compact and 64 or 100, height),
+        BackgroundTransparency = 1, Text = "-- fps · --ms", Font = Enum.Font.Code,
+        TextSize = compact and 8 or 10, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
+        Theme = { TextColor3 = "TextMuted" }, Parent = bar,
+    })
+    local caret = Util.Icon("chevron-down", {
+        Size = UDim2.fromOffset(compact and 12 or 14, compact and 12 or 14),
+        Position = UDim2.new(1, compact and -19 or -24, 0.5, compact and -6 or -7),
+        Color = "TextMuted", Parent = bar,
+    })
+    local drawer = Util.New("Frame", {
+        Position = UDim2.fromOffset(10, height + 3), Size = UDim2.new(1, -20, 0, openHeight - height - 12),
+        BackgroundTransparency = 1, Visible = false, Parent = root,
+    })
+    local function drawerButton(title, x, w)
+        local button = Util.New("TextButton", {
+            Size = UDim2.new(w, -3, 1, 0), Position = UDim2.new(x, 0, 0, 0),
+            Text = title, TextSize = compact and 10 or 12, Font = Enum.Font.GothamMedium,
+            AutoButtonColor = false, Theme = { BackgroundColor3 = "Elevated", BackgroundTransparency = 0.12, TextColor3 = "Text" },
+            Parent = drawer,
+        })
+        Util.Corner(compact and 7 or 9, button)
+        Util.Stroke(button, "Stroke", 0.55, 1)
+        return button
+    end
+    local hide = drawerButton("Hide UI", 0, 0.64)
+    local center = drawerButton("Center", 0.66, 0.34)
+    local expanded = false
+    local function setExpanded(value)
+        value = value and true or false
+        if expanded == value then return end
+        expanded = value
+        root.Position += UDim2.fromOffset(expanded and -(openWidth - width) / 2 or (openWidth - width) / 2, 0)
+        if expanded then drawer.Visible = true end
+        Util.Tween(root, 0.4, { Size = UDim2.fromOffset(expanded and openWidth or width, expanded and openHeight or height) }, Enum.EasingStyle.Back)
+        Util.Tween(corner, 0.28, { CornerRadius = UDim.new(0, expanded and (compact and 14 or 18) or (compact and 15 or 21)) })
+        caret.Image = Util.IconId(expanded and "chevron-up" or "chevron-down")
+        if not expanded then task.delay(0.3, function() if root.Parent and not expanded then drawer.Visible = false end end) end
+    end
+    local home = config.Position
+    restore(window, "IslandPos", root, function(bounds)
+        if typeof(home) == "UDim2" then
+            local x = bounds.X * home.X.Scale + home.X.Offset
+            if home.X.Scale == 0.5 then x -= width / 2 end
+            return Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset)
+        end
+        return Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16)
+    end)
+    local function clickBar()
+        if not window.Visible then
+            window:SetVisible(true)
+            setExpanded(false)
+        else
+            setExpanded(not expanded)
+        end
+    end
+    bar.InputBegan:Connect(function(input)
+        if not Util.IsPress(input) then return end
+        local origin = root.Position
+        Drag.Follow(input, function(_, delta)
+            local scale = Layer.Scale or 1
+            root.Position = UDim2.fromOffset(origin.X.Offset + delta.X / scale, origin.Y.Offset + delta.Y / scale)
+        end, function(moved)
+            if moved then
+                if expanded then setExpanded(false) end
+                savePosition(window, "IslandPos", root)
+            else
+                clickBar()
+            end
+        end, bar)
+    end)
+    hide.Activated:Connect(function()
+        window:SetVisible(not window.Visible)
+        setExpanded(false)
+        Util.Tween(root, 0.12, { Size = UDim2.fromOffset(width + 9, height + 4) })
+        task.delay(0.12, function() if root.Parent and not expanded then Util.Tween(root, 0.26, { Size = UDim2.fromOffset(width, height) }, Enum.EasingStyle.Back) end end)
+    end)
+    center.Activated:Connect(function()
+        window.Interface.Position = { 0, 0 }
+        window.Root.Position = UDim2.new(0.5, 0, 0.5, 0)
+        window:SaveState()
+        setExpanded(false)
+    end)
+    root.MouseEnter:Connect(function() hover = true; Theme.Refresh(stroke, 0.15) end)
+    root.MouseLeave:Connect(function() hover = false; Theme.Refresh(stroke, 0.15) end)
+    local frames, elapsed = 0, 0
+    window.Maid:Give(Services.RunService.Heartbeat:Connect(function(dt)
+        if not root.Parent then return end
+        frames += 1; elapsed += dt
+        if elapsed < 0.6 then return end
+        local fps = math.floor(frames / elapsed + 0.5)
+        local ping = 0
+        pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
+        stats.Text = string.format("%d fps · %dms", fps, ping)
+        status.Text = window.Visible and (self._OpenButtonStatus or config.Status or "Active") or "Hidden"
+        if not window.Visible and expanded then setExpanded(false) end
+        frames, elapsed = 0, 0
+    end))
+    self._OpenButtonStatusLabel = status
+    return root
+end
+
+function Overlays:SetOpenButtonStatus(value)
+    self._OpenButtonStatus = value and tostring(value) or nil
+    local label = self._OpenButtonStatusLabel
+    if label then label.Text = self.Window.Visible and (self._OpenButtonStatus or "Active") or "Hidden" end
+end
+
 function Overlays:SetMobileButton(on)
     local window = self.Window
     if on and not self.Mobile then
         local config = type(window.Def.OpenButton) == "table" and window.Def.OpenButton or {}
-        if config.Style == "Island" then
-            local button = window.Maid:Give(Util.New("TextButton", {
-                Name = "MenuButton", Text = "", AutoButtonColor = false,
-                Size = config.Size or UDim2.fromOffset(340, 40),
-                Theme = {BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency, 0.24) end},
-                Parent = Layer.Overlay,
-            }))
-            Util.Corner(UDim.new(1, 0), button)
-            Util.Stroke(button, "Accent", function() return 0.35 end, 1)
-            Util.New("UIGradient", {
-                Theme = {Color = function(t) return ColorSequence.new(t.Surface, t.Background) end},
-                Rotation = 18, Parent = button,
-            })
-            Util.Icon(config.Logo or window.Def.Icon or "sparkles", {
-                Size = UDim2.fromOffset(28, 28), Position = UDim2.fromOffset(10, 6), Parent = button,
-            })
-            Util.New("TextLabel", {
-                Size = UDim2.fromOffset(94, 40), Position = UDim2.fromOffset(43, 0),
-                BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
-                Theme = {TextColor3 = "Text"}, Font = Enum.Font.GothamBold,
-                TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
-            })
-            local status = Util.New("TextLabel", {
-                Size = UDim2.fromOffset(70, 40), Position = UDim2.fromOffset(137, 0),
-                BackgroundTransparency = 1, Text = config.Status or "Active",
-                Theme = {TextColor3 = "SubText"}, Font = Enum.Font.GothamMedium,
-                TextSize = 11, TextXAlignment = Enum.TextXAlignment.Left, Parent = button,
-            })
-            local stats = Util.New("TextLabel", {
-                Size = UDim2.new(1, -225, 1, 0), Position = UDim2.fromOffset(207, 0),
-                BackgroundTransparency = 1, Text = "-- fps · --ms",
-                Theme = {TextColor3 = "SubText"}, Font = Enum.Font.Code,
-                TextSize = 10, TextXAlignment = Enum.TextXAlignment.Right, Parent = button,
-            })
-            Util.New("TextLabel", {Size=UDim2.fromOffset(18,40), Position=UDim2.new(1,-22,0,0),
-                BackgroundTransparency=1, Text="⌄", Theme={TextColor3="SubText"},
-                Font=Enum.Font.GothamBold, TextSize=15, Parent=button})
-            local frames, elapsed = 0, 0
-            window.Maid:Give(Services.RunService.Heartbeat:Connect(function(dt)
-                frames += 1; elapsed += dt
-                if elapsed < 1 then return end
-                local fps = math.floor(frames / elapsed + 0.5)
-                local ping = 0
-                pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
-                stats.Text = string.format("%d fps · %dms", fps, ping)
-                frames, elapsed = 0, 0
-            end))
-            local position = config.Position or UDim2.new(0.5, -170, 0, 14)
-            restore(window, "IslandPos", button, function(bounds)
-                return Vector2.new(bounds.X * position.X.Scale + position.X.Offset,
-                    bounds.Y * position.Y.Scale + position.Y.Offset)
-            end)
-            window.Maid:Give(button.Activated:Connect(function()
-                window:Toggle()
-                status.Text = window.Visible and "Active" or "Hidden"
-            end))
-            self.Mobile = button
+        if config.Style ~= "Classic" then
+            self.Mobile = self:_buildLiquidOpenButton(config)
             self.Mobile.Visible = true
             return
         end
