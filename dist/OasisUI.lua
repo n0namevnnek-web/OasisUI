@@ -2515,9 +2515,10 @@ function Overlays:_buildLiquidOpenButton(config)
         Position = UDim2.new(0, compact and 8 or 14, 0.5, compact and -7 or -10),
         Color = Color3.new(1, 1, 1), Parent = bar,
     })
+    local displayTitle = config.Title or tostring(window.Def.Title or "Menu"):gsub("%s+v%d+[%d%.]*$", "")
     local name = Util.New("TextLabel", {
         Position = UDim2.fromOffset(compact and 26 or 38, 0), Size = UDim2.fromOffset(compact and 82 or 130, height),
-        BackgroundTransparency = 1, Text = config.Title or window.Def.Title or "Menu",
+        BackgroundTransparency = 1, Text = displayTitle,
         TextSize = compact and 11 or 14, Font = Enum.Font.GothamBold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
         Theme = { TextColor3 = "Text" }, Parent = bar,
