@@ -2667,7 +2667,7 @@ function Overlays:SetMobileButton(on)
         local config = type(window.Def.OpenButton) == "table" and window.Def.OpenButton or {}
         if config.Style ~= "Classic" then
             self.Mobile = self:_buildLiquidOpenButton(config)
-            self.Mobile.Visible = true
+            self.Mobile.Visible = window.Minimized
             return
         end
         local button = window.Maid:Give(Util.New("ImageButton", {
@@ -2684,11 +2684,6 @@ function Overlays:SetMobileButton(on)
             Theme = { BackgroundColor3 = "Accent", BackgroundTransparency = function() return 0.78 end },
             Parent = button,
         })
-            local statusDot = Util.New("Frame", {
-                Size = UDim2.fromOffset(6, 6), Position = UDim2.new(1, -21, 0.5, -3),
-                BackgroundColor3 = Color3.fromRGB(73, 207, 168), Parent = button,
-            })
-            Util.Corner(UDim.new(1, 0), statusDot)
         Util.Corner(UDim.new(1, 0), glow)
         local logoShadow = Util.Icon(window.Def.Icon or "sparkles", {
             Size = UDim2.fromOffset(25, 25), AnchorPoint = Vector2.new(0.5, 0.5),
@@ -2730,7 +2725,10 @@ function Overlays:SetMobileButton(on)
         }))
         self.Mobile = button
     end
-    if self.Mobile then self.Mobile.Visible = on and true or false end
+    if self.Mobile then
+        local classic = type(window.Def.OpenButton) == "table" and window.Def.OpenButton.Style == "Classic"
+        self.Mobile.Visible = on and (window.Minimized or classic) or false
+    end
 end
 
 return Overlays

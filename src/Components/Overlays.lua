@@ -615,7 +615,7 @@ function Overlays:SetMobileButton(on)
         local config = type(window.Def.OpenButton) == "table" and window.Def.OpenButton or {}
         if config.Style ~= "Classic" then
             self.Mobile = self:_buildLiquidOpenButton(config)
-            self.Mobile.Visible = true
+            self.Mobile.Visible = window.Minimized
             return
         end
         local button = window.Maid:Give(Util.New("ImageButton", {
@@ -673,7 +673,10 @@ function Overlays:SetMobileButton(on)
         }))
         self.Mobile = button
     end
-    if self.Mobile then self.Mobile.Visible = on and true or false end
+    if self.Mobile then
+        local classic = type(window.Def.OpenButton) == "table" and window.Def.OpenButton.Style == "Classic"
+        self.Mobile.Visible = on and (window.Minimized or classic) or false
+    end
 end
 
 return Overlays
