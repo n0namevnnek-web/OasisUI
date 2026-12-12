@@ -5594,10 +5594,13 @@ function Window:_clampRoot(full, wantedSize)
 end
 
 function Window:SetMinimized(minimized)
-    self.Minimized = minimized and true or false
+    minimized = minimized and true or false
+    if self.Minimized == minimized then return end
+    self.Minimized = minimized
     Popup.CloseAll()
     local root = self.Root
     if self.Minimized then
+        if self._slideTween then self._slideTween:Cancel(); self._slideTween = nil end
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
         self._restoreSize = root.Size
         self._restorePosition = root.Position
@@ -5605,23 +5608,22 @@ function Window:SetMinimized(minimized)
         self.TopDivider.Visible, self.Grip.Visible = false, false
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
-        -- The floating island is the only minimized control. Hide the window
-        -- directly so the opener never depends on a tween completion callback.
+        -- Create an opener on demand even for windows that opted out of it.
+        -- A minimized window must never be left without a way to restore it.
+        if self.Overlays and not self.Overlays.Mobile then self.Overlays:SetMobileButton(true) end
         root.Visible = false
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
+        -- Do not depend on Tween.Completed: another key press can cancel it.
+        self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
+        self.TopDivider.Visible, self.Grip.Visible = true, self.Def.Resizable ~= false
+        self.Actions.Search.Visible = self.Def.Search ~= false
+        self.SubtitleLabel.Visible = true
         root.Visible = true
-        local tween = Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size,
+        Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size,
             Position = self._restorePosition or UDim2.new(0.5, self.Interface.Position[1], 0.5, self.Interface.Position[2]) })
-        local function show()
-            self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
-            self.TopDivider.Visible, self.Grip.Visible = true, self.Def.Resizable ~= false
-            self.Actions.Search.Visible = self.Def.Search ~= false
-            self.SubtitleLabel.Visible = true
-        end
-        if tween then tween.Completed:Once(show) else show() end
         self.MinimizeIcon.Image = Util.IconId("minus")
     end
 end
@@ -5657,6 +5659,7 @@ end
 
 function Window:SetVisible(visible)
     visible = visible and true or false
+    if visible and self.Minimized then self:SetMinimized(false) end
     if visible == self.Visible then return end
     self.Visible = visible
     Popup.CloseAll()
@@ -5670,6 +5673,11 @@ function Window:SetVisible(visible)
 end
 
 function Window:Toggle()
+    if self.Minimized then
+        self:SetMinimized(false)
+        if not self.Visible then self:SetVisible(true) end
+        return
+    end
     self:SetVisible(not self.Visible)
 end
 
