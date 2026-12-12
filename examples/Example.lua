@@ -7,7 +7,7 @@
 ]]
 
 local SOURCE = "https://raw.githubusercontent.com/n0namevnnek-web/OasisUI/main/dist/OasisUI.lua"
-local OasisUI = getgenv().OasisUI_Dev or loadstring(game:HttpGet(SOURCE))()
+local OasisUI = getgenv().OasisUI_Dev or loadstring(game:HttpGet(SOURCE, true))()
 
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")

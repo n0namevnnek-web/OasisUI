@@ -1,6 +1,6 @@
 -- NNVN Hub menu preview. UI only: no game remotes, farming or teleports.
 -- loadstring(game:HttpGet("https://raw.githubusercontent.com/n0namevnnek-web/OasisUI/main/examples/NNVN_King_Legacy_Menu.lua"))()
-local OasisUI = getgenv().OasisUI_Dev or loadstring(game:HttpGet("https://raw.githubusercontent.com/n0namevnnek-web/OasisUI/main/dist/OasisUI.lua"))()
+local OasisUI = getgenv().OasisUI_Dev or loadstring(game:HttpGet("https://raw.githubusercontent.com/n0namevnnek-web/OasisUI/main/dist/OasisUI.lua", true))()
 local env = (getgenv and getgenv()) or _G
 if env.NNVN_MenuExampleWindow then pcall(function() env.NNVN_MenuExampleWindow:Destroy() end) end
 local logo = "rbxassetid://83451581365613"

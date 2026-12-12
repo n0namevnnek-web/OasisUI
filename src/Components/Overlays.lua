@@ -528,19 +528,22 @@ function Overlays:_buildLiquidOpenButton(config)
             math.clamp(point.Y, 0, math.max(0, bounds.Y - size.Y))))
     end
     local saved = window.Interface.IslandPos
+    local initialPoint
     if type(saved) == "table" then
-        placeAt(Vector2.new(tonumber(saved[1]) or 0, tonumber(saved[2]) or 0))
+        initialPoint = Vector2.new(tonumber(saved[1]) or 0, tonumber(saved[2]) or 0)
     else
         local bounds = Layer.Bounds()
         if typeof(home) == "UDim2" then
             local x = bounds.X * home.X.Scale + home.X.Offset
             if home.X.Scale == 0.5 then x -= width / 2 end
-            placeAt(Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset))
+            initialPoint = Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset)
         else
-            placeAt(Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16))
+            initialPoint = Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16)
         end
     end
-    task.defer(function() if root.Parent then clampIsland() end end)
+    placeAt(initialPoint)
+    -- Roblox can shift the overlay's safe-area origin after its first layout.
+    task.delay(0.15, function() if root.Parent then placeAt(initialPoint); clampIsland() end end)
     window.Maid:Give(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
         task.defer(function() if root.Parent then clampIsland() end end)
     end))
