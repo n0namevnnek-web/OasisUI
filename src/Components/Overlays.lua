@@ -442,8 +442,8 @@ end
 function Overlays:_buildLiquidOpenButton(config)
     local window = self.Window
     local compact = Util.Touch()
-    local width, height = compact and 210 or 350, compact and 30 or 42
-    local openWidth, openHeight = compact and 260 or 420, compact and 68 or 88
+    local width, height = compact and 214 or 286, compact and 34 or 40
+    local openWidth, openHeight = compact and 260 or 340, compact and 68 or 76
     local root = window.Maid:Give(Util.New("Frame", {
         Name = "MenuButton", Active = true, ClipsDescendants = true,
         Size = UDim2.fromOffset(width, height),
@@ -465,21 +465,21 @@ function Overlays:_buildLiquidOpenButton(config)
     })
     local displayTitle = config.Title or tostring(window.Def.Title or "Menu"):gsub("%s+v%d+[%d%.]*$", "")
     local name = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 26 or 38, 0), Size = UDim2.fromOffset(compact and 82 or 130, height),
+        Position = UDim2.fromOffset(compact and 28 or 40, 0), Size = UDim2.fromOffset(compact and 82 or 112, height),
         BackgroundTransparency = 1, Text = displayTitle,
-        TextSize = compact and 11 or 14, Font = Enum.Font.GothamBold,
+        TextSize = compact and 11 or 13, Font = Enum.Font.GothamSemibold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
         Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local status = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 111 or 170, 0), Size = UDim2.fromOffset(compact and 50 or 75, height),
-        BackgroundTransparency = 1, Text = config.Status or "Active",
-        TextSize = compact and 10 or 12, Font = Enum.Font.Gotham,
+        Position = UDim2.fromOffset(compact and 112 or 154, 0), Size = UDim2.fromOffset(compact and 42 or 52, height),
+        BackgroundTransparency = 1, Text = config.Status or "OPEN",
+        TextSize = compact and 8 or 9, Font = Enum.Font.GothamMedium,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
         Theme = { TextColor3 = "SubText" }, Parent = bar,
     })
     local stats = Util.New("TextLabel", {
-        Position = UDim2.new(1, compact and -86 or -126, 0, 0), Size = UDim2.fromOffset(compact and 64 or 100, height),
+        Position = UDim2.new(1, compact and -80 or -104, 0, 0), Size = UDim2.fromOffset(compact and 54 or 72, height),
         BackgroundTransparency = 1, Text = "-- fps · --ms", Font = Enum.Font.Code,
         TextSize = compact and 8 or 10, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
         Theme = { TextColor3 = "TextMuted" }, Parent = bar,

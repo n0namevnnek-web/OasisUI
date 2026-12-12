@@ -1066,18 +1066,10 @@ function Window:SetMinimized(minimized)
         self.TopDivider.Visible, self.Grip.Visible = false, false
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
-        local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 48 + 90, 240)
-        local saved = self.Interface.MinimizedPosition
-        local compactX = type(saved) == "table" and tonumber(saved[1]) or 0
-        local compactY = type(saved) == "table" and tonumber(saved[2]) or 0
-        local tween = Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP),
-            Position = UDim2.new(0.5, compactX, 0, 28 + compactY) })
-        local finishMinimize = function()
-            if not self.Minimized or not root.Parent then return end
-            root.Visible = false
-            if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
-        end
-        if tween then tween.Completed:Once(finishMinimize) else finishMinimize() end
+        -- The floating island is the only minimized control. Hide the window
+        -- directly so the opener never depends on a tween completion callback.
+        root.Visible = false
+        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
