@@ -518,14 +518,32 @@ function Overlays:_buildLiquidOpenButton(config)
         if not expanded then task.delay(0.3, function() if root.Parent and not expanded then drawer.Visible = false end end) end
     end
     local home = config.Position
-    restore(window, "IslandPos", root, function(bounds)
+    local function placeAt(point)
+        local origin = Layer.Overlay.AbsolutePosition
+        root.Position = UDim2.fromOffset(point.X - origin.X, point.Y - origin.Y)
+    end
+    local function clampIsland()
+        local bounds, size, point = Layer.Bounds(), root.AbsoluteSize, root.AbsolutePosition
+        placeAt(Vector2.new(math.clamp(point.X, 0, math.max(0, bounds.X - size.X)),
+            math.clamp(point.Y, 0, math.max(0, bounds.Y - size.Y))))
+    end
+    local saved = window.Interface.IslandPos
+    if type(saved) == "table" then
+        placeAt(Vector2.new(tonumber(saved[1]) or 0, tonumber(saved[2]) or 0))
+    else
+        local bounds = Layer.Bounds()
         if typeof(home) == "UDim2" then
             local x = bounds.X * home.X.Scale + home.X.Offset
             if home.X.Scale == 0.5 then x -= width / 2 end
-            return Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset)
+            placeAt(Vector2.new(x, bounds.Y * home.Y.Scale + home.Y.Offset))
+        else
+            placeAt(Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16))
         end
-        return Vector2.new(math.floor((bounds.X - width) / 2), compact and 6 or 16)
-    end)
+    end
+    task.defer(function() if root.Parent then clampIsland() end end)
+    window.Maid:Give(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+        task.defer(function() if root.Parent then clampIsland() end end)
+    end))
     local function clickBar()
         if not window.Visible then
             window:SetVisible(true)
@@ -543,7 +561,10 @@ function Overlays:_buildLiquidOpenButton(config)
         end, function(moved)
             if moved then
                 if expanded then setExpanded(false) end
-                savePosition(window, "IslandPos", root)
+                clampIsland()
+                local point = root.AbsolutePosition
+                window.Interface.IslandPos = { math.floor(point.X), math.floor(point.Y) }
+                window:SaveState()
             else
                 clickBar()
             end
