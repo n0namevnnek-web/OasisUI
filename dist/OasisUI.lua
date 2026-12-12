@@ -2499,13 +2499,13 @@ function Overlays:_buildLiquidOpenButton(config)
     local root = window.Maid:Give(Util.New("Frame", {
         Name = "MenuButton", Active = true, ClipsDescendants = true,
         Size = UDim2.fromOffset(width, height),
-        Theme = { BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency or 0, 0.08) end },
+        Theme = { BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency or 0.18, 0.2) end },
         Parent = Layer.Overlay,
     }))
     local corner = Util.Corner(UDim.new(0, compact and 15 or 21), root)
     local hover = false
-    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.3 or 0.65 end, 1)
-    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new(t.Surface, t.Background) end }, Parent = root })
+    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.12 or 0.38 end, 1.25)
+    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new({ColorSequenceKeypoint.new(0,t.Surface),ColorSequenceKeypoint.new(.5,t.Background),ColorSequenceKeypoint.new(1,t.Surface)}) end }, Parent = root })
     local bar = Util.New("TextButton", {
         Name = "IslandBar", Size = UDim2.new(1, 0, 0, height), Text = "", AutoButtonColor = false,
         BackgroundTransparency = 1, Parent = root,
@@ -2600,18 +2600,11 @@ function Overlays:_buildLiquidOpenButton(config)
     window.Maid:Give(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
         task.defer(function() if root.Parent then clampIsland() end end)
     end))
-    local function clickBar()
-        if not window.Visible then
-            window:SetVisible(true)
-            setExpanded(false)
-        else
-            setExpanded(not expanded)
-        end
-    end
     bar.InputBegan:Connect(function(input)
         if not Util.IsPress(input) then return end
         local origin = root.Position
         Drag.Follow(input, function(_, delta)
+            if delta.Magnitude <= 3 then return end
             local scale = Layer.Scale or 1
             root.Position = UDim2.fromOffset(origin.X.Offset + delta.X / scale, origin.Y.Offset + delta.Y / scale)
         end, function(moved)
@@ -2622,7 +2615,7 @@ function Overlays:_buildLiquidOpenButton(config)
                 window.Interface.IslandPos = { math.floor(point.X), math.floor(point.Y) }
                 window:SaveState()
             else
-                clickBar()
+                window:SetMinimized(false)
             end
         end, bar)
     end)
@@ -2649,18 +2642,23 @@ function Overlays:_buildLiquidOpenButton(config)
         local ping = 0
         pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
         stats.Text = string.format("%d fps · %dms", fps, ping)
-        status.Text = window.Visible and (self._OpenButtonStatus or config.Status or "Active") or "Hidden"
-        if not window.Visible and expanded then setExpanded(false) end
+        status.Text = self._OpenButtonStatus or config.Status or "Active"
+        if not window.Minimized and expanded then setExpanded(false) end
         frames, elapsed = 0, 0
     end))
     self._OpenButtonStatusLabel = status
+    root.Visible = window.Minimized
     return root
 end
 
 function Overlays:SetOpenButtonStatus(value)
     self._OpenButtonStatus = value and tostring(value) or nil
     local label = self._OpenButtonStatusLabel
-    if label then label.Text = self.Window.Visible and (self._OpenButtonStatus or "Active") or "Hidden" end
+    if label then label.Text = self._OpenButtonStatus or "Active" end
+end
+
+function Overlays:SetMinimizeButtonVisible(visible)
+    if self.Mobile then self.Mobile.Visible = visible and true or false end
 end
 
 function Overlays:SetMobileButton(on)
@@ -5610,46 +5608,25 @@ function Window:SetMinimized(minimized)
         self.SubtitleLabel.Visible = false
         local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 48 + 90, 240)
         local saved = self.Interface.MinimizedPosition
-        local pinned = UDim2.new(0.5, type(saved) == "table" and tonumber(saved[1]) or 0,
-            0, TOP / 2 + 8 + (type(saved) == "table" and tonumber(saved[2]) or 0))
-        local tween = Util.Tween(root, 0.35, {
-            Size = UDim2.fromOffset(width, TOP),
-            Position = pinned,
-        }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
-        if tween then
-            tween.Completed:Once(function()
-                if self.Minimized then root.Position = pinned end
-            end)
-        else
-            root.Position = pinned
-        end
+        local compactX = type(saved) == "table" and tonumber(saved[1]) or 0
+        local compactY = type(saved) == "table" and tonumber(saved[2]) or 0
+        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP),
+            Position = UDim2.new(0.5, compactX, 0, 28 + compactY) })
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
-        local restoreSize = self._restoreSize or root.Size
-        local compactPosition = root.Position
-        root.Position = self._restorePosition or UDim2.fromScale(0.5, 0.5)
-        -- Clamp the saved destination for the expanded size, then animate from
-        -- the pinned compact bar to that safe destination.
-        self:_clampRoot(true, restoreSize)
-        local restorePosition = root.Position
-        root.Position = compactPosition
-        local tween = Util.Tween(root, 0.35, {
-            Size = restoreSize,
-            Position = restorePosition,
-        }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+        local tween = Util.Tween(root, 0.35, { Size = self._restoreSize or root.Size,
+            Position = self._restorePosition or UDim2.new(0.5, self.Interface.Position[1], 0.5, self.Interface.Position[2]) })
         local function show()
             self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
             self.TopDivider.Visible, self.Grip.Visible = true, self.Def.Resizable ~= false
             self.Actions.Search.Visible = self.Def.Search ~= false
             self.SubtitleLabel.Visible = true
-            self:_clampRoot(true)
-            local bounds = Layer.Bounds()
-            local center = root.AbsolutePosition + root.AbsoluteSize / 2
-            self.Interface.Position = { math.floor(center.X - bounds.X / 2), math.floor(center.Y - bounds.Y / 2) }
-            self:SaveState()
         end
         if tween then tween.Completed:Once(show) else show() end
         self.MinimizeIcon.Image = Util.IconId("minus")
+    end
+    if self.Overlays and self.Overlays.SetMinimizeButtonVisible then
+        self.Overlays:SetMinimizeButtonVisible(self.Minimized)
     end
 end
 

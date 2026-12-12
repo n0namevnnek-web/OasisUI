@@ -1084,6 +1084,9 @@ function Window:SetMinimized(minimized)
         if tween then tween.Completed:Once(show) else show() end
         self.MinimizeIcon.Image = Util.IconId("minus")
     end
+    if self.Overlays and self.Overlays.SetMinimizeButtonVisible then
+        self.Overlays:SetMinimizeButtonVisible(self.Minimized)
+    end
 end
 
 -- open / close: the window slides a few pixels. A move needs no new layout; a scale laid out every element

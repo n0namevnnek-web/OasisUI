@@ -447,13 +447,13 @@ function Overlays:_buildLiquidOpenButton(config)
     local root = window.Maid:Give(Util.New("Frame", {
         Name = "MenuButton", Active = true, ClipsDescendants = true,
         Size = UDim2.fromOffset(width, height),
-        Theme = { BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency or 0, 0.08) end },
+        Theme = { BackgroundColor3 = "Surface", BackgroundTransparency = function(t) return math.max(t.SurfaceTransparency or 0.18, 0.2) end },
         Parent = Layer.Overlay,
     }))
     local corner = Util.Corner(UDim.new(0, compact and 15 or 21), root)
     local hover = false
-    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.3 or 0.65 end, 1)
-    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new(t.Surface, t.Background) end }, Parent = root })
+    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.12 or 0.38 end, 1.25)
+    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new({ColorSequenceKeypoint.new(0,t.Surface),ColorSequenceKeypoint.new(.5,t.Background),ColorSequenceKeypoint.new(1,t.Surface)}) end }, Parent = root })
     local bar = Util.New("TextButton", {
         Name = "IslandBar", Size = UDim2.new(1, 0, 0, height), Text = "", AutoButtonColor = false,
         BackgroundTransparency = 1, Parent = root,
@@ -548,18 +548,11 @@ function Overlays:_buildLiquidOpenButton(config)
     window.Maid:Give(workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(function()
         task.defer(function() if root.Parent then clampIsland() end end)
     end))
-    local function clickBar()
-        if not window.Visible then
-            window:SetVisible(true)
-            setExpanded(false)
-        else
-            setExpanded(not expanded)
-        end
-    end
     bar.InputBegan:Connect(function(input)
         if not Util.IsPress(input) then return end
         local origin = root.Position
         Drag.Follow(input, function(_, delta)
+            if delta.Magnitude <= 3 then return end
             local scale = Layer.Scale or 1
             root.Position = UDim2.fromOffset(origin.X.Offset + delta.X / scale, origin.Y.Offset + delta.Y / scale)
         end, function(moved)
@@ -570,7 +563,7 @@ function Overlays:_buildLiquidOpenButton(config)
                 window.Interface.IslandPos = { math.floor(point.X), math.floor(point.Y) }
                 window:SaveState()
             else
-                clickBar()
+                window:SetMinimized(false)
             end
         end, bar)
     end)
@@ -597,18 +590,23 @@ function Overlays:_buildLiquidOpenButton(config)
         local ping = 0
         pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
         stats.Text = string.format("%d fps · %dms", fps, ping)
-        status.Text = window.Visible and (self._OpenButtonStatus or config.Status or "Active") or "Hidden"
-        if not window.Visible and expanded then setExpanded(false) end
+        status.Text = self._OpenButtonStatus or config.Status or "Active"
+        if not window.Minimized and expanded then setExpanded(false) end
         frames, elapsed = 0, 0
     end))
     self._OpenButtonStatusLabel = status
+    root.Visible = window.Minimized
     return root
 end
 
 function Overlays:SetOpenButtonStatus(value)
     self._OpenButtonStatus = value and tostring(value) or nil
     local label = self._OpenButtonStatusLabel
-    if label then label.Text = self.Window.Visible and (self._OpenButtonStatus or "Active") or "Hidden" end
+    if label then label.Text = self._OpenButtonStatus or "Active" end
+end
+
+function Overlays:SetMinimizeButtonVisible(visible)
+    if self.Mobile then self.Mobile.Visible = visible and true or false end
 end
 
 function Overlays:SetMobileButton(on)
