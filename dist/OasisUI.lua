@@ -1026,9 +1026,7 @@ local function screen(name, order)
     local gui = Util.New("ScreenGui", {
         Name = name,
         ResetOnSpawn = false,
-        -- Use the whole Roblox viewport.  This lets compact/open buttons reach
-        -- the real top edge instead of stopping below the CoreGui top bar.
-        IgnoreGuiInset = true,
+        IgnoreGuiInset = false,
         ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
         DisplayOrder = order,
     })
@@ -1069,8 +1067,7 @@ function Layer.SetScale(scale)
     end
 end
 
--- Full viewport used by every Oasis layer; AbsolutePosition and input
--- positions share this space because all three ScreenGuis ignore the inset.
+-- usable gui area (screen minus the topbar inset); AbsolutePosition and input positions share this space
 function Layer.Bounds()
     if Layer.Main then return Layer.Main.AbsoluteSize end
     return workspace.CurrentCamera.ViewportSize
@@ -2504,8 +2501,8 @@ function Overlays:_buildLiquidOpenButton(config)
     }))
     local corner = Util.Corner(UDim.new(0, compact and 15 or 21), root)
     local hover = false
-    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.12 or 0.38 end, 1.25)
-    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new({ColorSequenceKeypoint.new(0,t.Surface),ColorSequenceKeypoint.new(.5,t.Background),ColorSequenceKeypoint.new(1,t.Surface)}) end }, Parent = root })
+    local stroke = Util.Stroke(root, "Stroke", function() return hover and 0.16 or 0.34 end, 1.1)
+    Util.New("UIGradient", { Rotation = 90, Theme = { Color = function(t) return ColorSequence.new(t.Surface, t.Background) end }, Parent = root })
     local bar = Util.New("TextButton", {
         Name = "IslandBar", Size = UDim2.new(1, 0, 0, height), Text = "", AutoButtonColor = false,
         BackgroundTransparency = 1, Parent = root,
@@ -2517,29 +2514,29 @@ function Overlays:_buildLiquidOpenButton(config)
     })
     local displayTitle = config.Title or tostring(window.Def.Title or "Menu"):gsub("%s+v%d+[%d%.]*$", "")
     local name = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 28 or 40, 0), Size = UDim2.fromOffset(compact and 82 or 112, height),
+        Position = UDim2.fromOffset(compact and 30 or 40, 0), Size = UDim2.fromOffset(compact and 82 or 108, height),
         BackgroundTransparency = 1, Text = displayTitle,
         TextSize = compact and 11 or 13, Font = Enum.Font.GothamSemibold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
         Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local status = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 112 or 154, 0), Size = UDim2.fromOffset(compact and 42 or 52, height),
-        BackgroundTransparency = 1, Text = config.Status or "OPEN",
-        TextSize = compact and 8 or 9, Font = Enum.Font.GothamMedium,
+        Position = UDim2.fromOffset(compact and 112 or 150, 0), Size = UDim2.fromOffset(compact and 52 or 66, height),
+        BackgroundTransparency = 1, Text = config.Version or config.Status or "OPEN",
+        TextSize = compact and 9 or 10, Font = Enum.Font.GothamSemibold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-        Theme = { TextColor3 = "SubText" }, Parent = bar,
+        Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local stats = Util.New("TextLabel", {
         Position = UDim2.new(1, compact and -80 or -104, 0, 0), Size = UDim2.fromOffset(compact and 54 or 72, height),
         BackgroundTransparency = 1, Text = "-- fps · --ms", Font = Enum.Font.Code,
-        TextSize = compact and 8 or 10, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
-        Theme = { TextColor3 = "TextMuted" }, Parent = bar,
+        TextSize = compact and 9 or 11, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
+        Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local caret = Util.Icon("chevron-down", {
         Size = UDim2.fromOffset(compact and 12 or 14, compact and 12 or 14),
         Position = UDim2.new(1, compact and -19 or -24, 0.5, compact and -6 or -7),
-        Color = "TextMuted", Parent = bar,
+        Color = "Text", Parent = bar,
     })
     local drawer = Util.New("Frame", {
         Position = UDim2.fromOffset(10, height + 3), Size = UDim2.new(1, -20, 0, openHeight - height - 12),
@@ -2644,7 +2641,7 @@ function Overlays:_buildLiquidOpenButton(config)
         local ping = 0
         pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
         stats.Text = string.format("%d fps · %dms", fps, ping)
-        status.Text = self._OpenButtonStatus or config.Status or "Active"
+        status.Text = self._OpenButtonStatus or config.Version or config.Status or "Active"
         if not window.Minimized and expanded then setExpanded(false) end
         frames, elapsed = 0, 0
     end))
@@ -4817,15 +4814,15 @@ function Window:_build()
     -- A soft duplicate behind the brand mark gives raster logos the same depth
     -- as the old MacLib header without baking a shadow into every asset.
     local logoShadow = Util.Icon(def.Icon or "sparkles", {
-        Size = UDim2.fromOffset(40, 40),
-        Position = UDim2.fromOffset(8, 7),
+        Size = UDim2.fromOffset(34, 34),
+        Position = UDim2.fromOffset(9, 10),
         ImageColor3 = Color3.new(0, 0, 0),
         ImageTransparency = 0.48,
         Parent = topbar,
     })
     local logo = Util.Icon(def.Icon or "sparkles", {
-        Size = UDim2.fromOffset(38, 38),
-        Position = UDim2.fromOffset(7, 6),
+        Size = UDim2.fromOffset(32, 32),
+        Position = UDim2.fromOffset(8, 8),
         Theme = { ImageColor3 = function() return Color3.new(1, 1, 1) end },
         Parent = topbar,
     })
@@ -4835,7 +4832,7 @@ function Window:_build()
         Parent = logo,
     })
 
-    local heading = Util.New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(58, 8), Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, Parent = topbar })
+    local heading = Util.New("Frame", { BackgroundTransparency = 1, Position = UDim2.fromOffset(50, 8), Size = UDim2.new(0, 0, 0, 18), AutomaticSize = Enum.AutomaticSize.X, Parent = topbar })
     self.TitleHeading = heading
     Util.List(heading, 6, Enum.FillDirection.Horizontal, nil, Enum.VerticalAlignment.Center)
     local title = Util.Label({
@@ -5107,10 +5104,10 @@ function Window:_build()
         end)
     end)
 
-    -- The top bar is always a safe drag surface.  Interactive content remains
-    -- free for sliders, dropdowns and scrolling.
-    self.Maid:Give(Drag.Attach(topbar, root, {
-        Margin = 0,
+    -- Drag from any quiet part of the window. Interactive controls and scroll
+    -- surfaces remain untouched so a slider/dropdown never moves the window.
+    self.Maid:Give(Drag.Attach(root, root, {
+        Margin = 24,
         Scale = function() return self:GetScale() end,
         Enabled = function()
             if def.Draggable == false then return false end
@@ -5125,6 +5122,7 @@ function Window:_build()
                     if object:IsDescendantOf(root) and (
                         object:IsA("GuiButton")
                         or object:IsA("TextBox")
+                        or object:IsA("ScrollingFrame")
                     ) then
                         return false
                     end
@@ -5137,41 +5135,13 @@ function Window:_build()
             local viewport = Layer.Bounds()
             local center = root.AbsolutePosition + root.AbsoluteSize / 2
             if self.Minimized then
-                self.Interface.MinimizedPosition = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - (TOP / 2 + 8)) }
+                self.Interface.MinimizedPosition = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - 28) }
             else
                 self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
             end
             self:SaveState()
         end,
     }))
-
-    -- Generous border handles match WindUI's edge-dragging behaviour without
-    -- intercepting input in the scrollable content area.
-    local function attachEdgeDrag(edge)
-        self.Maid:Give(Drag.Attach(edge, root, {
-            Margin = 0,
-            Scale = function() return self:GetScale() end,
-            Enabled = function() return def.Draggable ~= false and not self.Minimized end,
-            OnEnd = function(moved)
-                if not moved then return end
-                local viewport = Layer.Bounds()
-                local center = root.AbsolutePosition + root.AbsoluteSize / 2
-                self.Interface.Position = { math.floor(center.X - viewport.X / 2), math.floor(center.Y - viewport.Y / 2) }
-                self:SaveState()
-            end,
-        }))
-    end
-    for _, edgeDef in ipairs({
-        { Name = "DragLeftEdge", Position = UDim2.fromOffset(0, 0), Size = UDim2.new(0, 14, 1, 0) },
-        { Name = "DragRightEdge", Position = UDim2.new(1, -14, 0, 0), Size = UDim2.new(0, 14, 1, 0) },
-        { Name = "DragBottomEdge", Position = UDim2.new(0, 0, 1, -14), Size = UDim2.new(1, 0, 0, 14) },
-    }) do
-        local edge = Util.New("Frame", {
-            Name = edgeDef.Name, Active = true, BackgroundTransparency = 1,
-            Position = edgeDef.Position, Size = edgeDef.Size, ZIndex = 70, Parent = root,
-        })
-        attachEdgeDrag(edge)
-    end
 
     self:SetCompact(self.Interface.Compact, true)
     self:_fitScale()
@@ -5561,38 +5531,13 @@ function Window:SetFitScreen(on)
     self:_fitScale()
 end
 
--- Keeps the window on screen. `full` is used while restoring from the compact
--- bar so expanding never grows above or beyond the viewport. `wantedSize`
--- lets us clamp for the future expanded size before its tween starts.
-function Window:_clampRoot(full, wantedSize)
+-- keeps at least part of the window on screen after a resolution change
+function Window:_clampRoot()
     local root, bounds = self.Root, Layer.Bounds()
-    local scale = self:GetScale()
-    local shownSize = root.AbsoluteSize
-    local size = shownSize
-    local position = root.AbsolutePosition
-
-    if wantedSize then
-        size = Vector2.new(wantedSize.X.Offset * scale, wantedSize.Y.Offset * scale)
-        local center = position + shownSize / 2
-        position = center - size / 2
-    end
-
-    local function axis(value, length, bound, keep)
-        if full then
-            if length <= bound then return math.clamp(value, 0, bound - length) end
-            return (bound - length) / 2
-        end
-        return math.clamp(value, keep - length, bound - keep)
-    end
-
-    local keep = 60
-    local nextX = axis(position.X, size.X, bounds.X, keep)
-    local nextY = full and axis(position.Y, size.Y, bounds.Y, keep)
-        or math.clamp(position.Y, 0, bounds.Y - keep)
-    local delta = Vector2.new(nextX - position.X, nextY - position.Y)
-    if delta.Magnitude > 0.01 then
-        root.Position += UDim2.fromOffset(delta.X / scale, delta.Y / scale)
-    end
+    local position, size = root.AbsolutePosition, root.AbsoluteSize
+    local dx = math.clamp(position.X, 60 - size.X, bounds.X - 60) - position.X
+    local dy = math.clamp(position.Y, 0, bounds.Y - 60) - position.Y
+    if dx ~= 0 or dy ~= 0 then root.Position += UDim2.fromOffset(dx, dy) end
 end
 
 function Window:SetMinimized(minimized)
@@ -5610,15 +5555,16 @@ function Window:SetMinimized(minimized)
         self.TopDivider.Visible, self.Grip.Visible = false, false
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
-        -- Create an opener on demand even for windows that opted out of it.
-        -- A minimized window must never be left without a way to restore it.
+        -- A window that opts out of the floating button must keep a way back.
+        -- Create the opener on demand so minimizing can never strand the UI.
         if self.Overlays and not self.Overlays.Mobile then self.Overlays:SetMobileButton(true) end
         root.Visible = false
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
         if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
-        -- Do not depend on Tween.Completed: another key press can cancel it.
+        -- Restore content synchronously. Tween.Completed may not run when a
+        -- second key press or a visibility animation interrupts the tween.
         self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
         self.TopDivider.Visible, self.Grip.Visible = true, self.Def.Resizable ~= false
         self.Actions.Search.Visible = self.Def.Search ~= false
@@ -6455,7 +6401,8 @@ function Drag.Topmost(candidates, point)
     if #candidates < 2 then return candidates[1] end
     local root = candidates[1]:FindFirstAncestorWhichIsA("BasePlayerGui")
     if root then
-        local ok, objects = pcall(root.GetGuiObjectsAtPosition, root, point.X, point.Y)
+        local inset = Services.GuiService:GetGuiInset()
+        local ok, objects = pcall(root.GetGuiObjectsAtPosition, root, point.X + inset.X, point.Y + inset.Y)
         if ok then
             -- topmost first; any part of a moved frame (its background too) covers what lies below
             for _, object in objects do
@@ -7500,13 +7447,7 @@ Util.Icons = Icons
 -- glyph instead of silently rendering an empty ImageLabel.
 local IconAliases = {
     ["badge-info"] = "info",
-    ["calendar-clock"] = "calendar",
     ["chart-no-axes-column-increasing"] = "chart-bar",
-    ["circle-dollar-sign"] = "gem",
-    ["clipboard-list"] = "clipboard",
-    ["cloud-sun"] = "cloud",
-    ["coins"] = "gem",
-    ["fish"] = "droplet",
     ["home"] = "house",
     ["list-checks"] = "check-check",
     ["locate-fixed"] = "crosshair",
@@ -7516,63 +7457,24 @@ local IconAliases = {
     ["package-open"] = "package",
     ["scan-eye"] = "scan",
     ["scroll-text"] = "file-text",
-    ["shopping-bag"] = "package",
-    ["shopping-cart"] = "package",
-    ["swords"] = "swords",
     ["ticket-check"] = "badge-check",
     ["user-round-check"] = "badge-check",
     ["users-round"] = "users",
-    ["webhook"] = "link",
-    ["worm"] = "bug",
 }
 
--- Full Lucide support, matching MacLib: uncommon icon names are resolved
--- lazily only once from the provider and then cached.  The bundled assets keep
--- common controls instant and remain the offline fallback.
-Util.LucideSource = "https://raw.githubusercontent.com/deividcomsono/lucide-roblox-direct/refs/heads/main/source.lua"
-local lucideProvider, lucideAttempted, lucideCache = nil, false, {}
-
-local function loadLucide()
-    if lucideAttempted then return lucideProvider end
-    lucideAttempted = true
-    if type(loadstring) ~= "function" or type(game.HttpGet) ~= "function" then return nil end
-    local ok, provider = pcall(function() return loadstring(game:HttpGet(Util.LucideSource))() end)
-    if ok and type(provider) == "table" and type(provider.GetAsset) == "function" then lucideProvider = provider end
-    return lucideProvider
-end
-
-function Util.ResolveIcon(icon)
-    if icon == nil or icon == "" then return nil end
-    if type(icon) == "table" then return icon end
-    if type(icon) == "number" then return { Url = "rbxassetid://" .. icon } end
-    if type(icon) ~= "string" then return nil end
-    if icon:find("^%a+://") then return { Url = icon } end
-    if icon:match("^%d+$") then return { Url = "rbxassetid://" .. icon } end
-    local name = string.lower(icon:gsub("^lucide:", ""))
-    local bundled = Icons[name] or Icons[IconAliases[name]]
-    if bundled then return { Url = bundled } end
-    if lucideCache[name] ~= nil then return lucideCache[name] or nil end
-    local provider = loadLucide()
-    local ok, resolved = provider and pcall(provider.GetAsset, name)
-    lucideCache[name] = ok and resolved or false
-    return lucideCache[name] or nil
-end
-
 function Util.IconId(icon)
-    local resolved = Util.ResolveIcon(icon)
-    return resolved and (resolved.Url or resolved.Image) or Icons.circle
+    if icon == nil or icon == "" then return nil end
+    if type(icon) == "number" then return "rbxassetid://" .. icon end
+    if icon:find("^%a+://") then return icon end
+    if icon:match("^%d+$") then return "rbxassetid://" .. icon end
+    return Icons[icon] or Icons[IconAliases[icon]] or Icons.circle
 end
 
 function Util.Icon(icon, props)
     props = props or {}
     local color = props.Color or "TextDim"
     props.Color = nil
-    local resolved = Util.ResolveIcon(icon)
-    props.Image = resolved and (resolved.Url or resolved.Image) or Icons.circle
-    if resolved then
-        props.ImageRectOffset = resolved.ImageRectOffset or resolved.ImageRectPosition or Vector2.zero
-        props.ImageRectSize = resolved.ImageRectSize or Vector2.zero
-    end
+    props.Image = Util.IconId(icon) or ""
     props.ScaleType = props.ScaleType or Enum.ScaleType.Fit
     local theme = props.Theme or {}
     theme.ImageColor3 = theme.ImageColor3 or color
@@ -7800,11 +7702,10 @@ function Util.IsPress(input)
     return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
 end
 
--- Pointer in full-screen AbsolutePosition space. Oasis ScreenGuis use
--- IgnoreGuiInset, so subtracting the CoreGui inset would offset desktop drags.
+-- pointer in AbsolutePosition space (below the topbar inset)
 function Util.Pointer(input)
     if input then return Vector2.new(input.Position.X, input.Position.Y) end
-    return Services.UserInputService:GetMouseLocation()
+    return Services.UserInputService:GetMouseLocation() - Services.GuiService:GetGuiInset()
 end
 
 function Util.Contains(gui, point)
@@ -11418,10 +11319,6 @@ end
 -- def: see Components/Window
 function Library:CreateWindow(def)
     def = def or {}
-    -- Common fields used by MacLib-based scripts.
-    def.Subtitle = def.Subtitle or def.SubTitle or def.Author
-    if def.ConfirmClose == true and def.CloseAction == nil then def.CloseAction = "Confirm" end
-    if type(def.User) == "table" and def.User.Enabled == false then def.User = false end
     if not self._started then
         self._started = true
         local name = def.GuiName or "OasisUI"
@@ -11442,92 +11339,6 @@ function Library:CreateWindow(def)
     local window = import("Components/Window").new(self, def)
     table.insert(self.Windows, window)
     return window
-end
-
--- Compatibility intro for hubs migrated from MacLib. It is intentionally
--- self-contained because it runs before CreateWindow initialises Layer.
-function Library:CreateIntro(def)
-    def = def or {}
-    local players = game:GetService("Players")
-    local tweenService = game:GetService("TweenService")
-    local input = game:GetService("UserInputService")
-    local parent
-    if type(gethui) == "function" then
-        local ok, value = pcall(gethui)
-        if ok then parent = value end
-    end
-    parent = parent or game:GetService("CoreGui")
-
-    local gui = Instance.new("ScreenGui")
-    gui.Name = "OasisIntro_" .. tostring(math.random(1000, 9999))
-    gui.IgnoreGuiInset = true
-    gui.DisplayOrder = 100000
-    gui.ResetOnSpawn = false
-    gui.Parent = parent
-
-    local shade = Instance.new("Frame")
-    shade.Size = UDim2.fromScale(1, 1)
-    shade.BackgroundColor3 = Color3.new(0.015, 0.017, 0.022)
-    shade.BackgroundTransparency = 1
-    shade.Parent = gui
-
-    local glow = Instance.new("ImageLabel")
-    glow.AnchorPoint = Vector2.new(0.5, 0.5)
-    glow.Position = UDim2.fromScale(0.5, 0.46)
-    glow.Size = UDim2.fromOffset(176, 176)
-    glow.BackgroundTransparency = 1
-    glow.Image = Util.IconId(def.Logo or def.Icon or "sparkles") or ""
-    glow.ImageColor3 = def.Accent or Color3.fromRGB(150, 110, 255)
-    glow.ImageTransparency = 1
-    glow.Parent = shade
-
-    local logo = glow:Clone()
-    logo.Name = "Logo"
-    logo.Size = UDim2.fromOffset(116, 116)
-    logo.ImageColor3 = Color3.new(1, 1, 1)
-    logo.Parent = shade
-
-    local name = Instance.new("TextLabel")
-    name.AnchorPoint = Vector2.new(0.5, 0)
-    name.Position = UDim2.new(0.5, 0, 0.46, 72)
-    name.Size = UDim2.fromOffset(380, 28)
-    name.BackgroundTransparency = 1
-    name.Text = def.Name or "OASIS UI"
-    name.TextColor3 = Color3.fromRGB(244, 246, 250)
-    name.TextTransparency = 1
-    name.Font = Enum.Font.GothamBold
-    name.TextSize = 20
-    name.Parent = shade
-
-    local sub = name:Clone()
-    sub.Position = UDim2.new(0.5, 0, 0.46, 101)
-    sub.Size = UDim2.fromOffset(460, 20)
-    sub.Text = def.Subtitle or ""
-    sub.TextColor3 = Color3.fromRGB(150, 154, 166)
-    sub.Font = Enum.Font.GothamMedium
-    sub.TextSize = 11
-    sub.Parent = shade
-
-    local skipped = false
-    local connection = input.InputBegan:Connect(function(key)
-        if key.KeyCode == Enum.KeyCode.Return then skipped = true end
-    end)
-    tweenService:Create(shade, TweenInfo.new(0.25), { BackgroundTransparency = 0.2 }):Play()
-    tweenService:Create(glow, TweenInfo.new(0.65, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), { ImageTransparency = 0.66, Size = UDim2.fromOffset(205, 205) }):Play()
-    tweenService:Create(logo, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { ImageTransparency = 0, Size = UDim2.fromOffset(132, 132) }):Play()
-    tweenService:Create(name, TweenInfo.new(0.35), { TextTransparency = 0 }):Play()
-    tweenService:Create(sub, TweenInfo.new(0.45), { TextTransparency = 0 }):Play()
-
-    local finish = os.clock() + (tonumber(def.Duration) or 2.8)
-    while not skipped and os.clock() < finish do task.wait() end
-    connection:Disconnect()
-    tweenService:Create(shade, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
-    tweenService:Create(logo, TweenInfo.new(0.25), { ImageTransparency = 1, Size = UDim2.fromOffset(152, 152) }):Play()
-    tweenService:Create(glow, TweenInfo.new(0.25), { ImageTransparency = 1 }):Play()
-    tweenService:Create(name, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
-    tweenService:Create(sub, TweenInfo.new(0.2), { TextTransparency = 1 }):Play()
-    task.wait(0.32)
-    gui:Destroy()
 end
 
 -- options: Title, Content, Type (Info | Success | Warning | Error), Icon, Duration, Buttons

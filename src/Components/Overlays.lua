@@ -452,8 +452,8 @@ function Overlays:_buildLiquidOpenButton(config)
     }))
     local corner = Util.Corner(UDim.new(0, compact and 15 or 21), root)
     local hover = false
-    local stroke = Util.Stroke(root, "Accent", function() return hover and 0.12 or 0.38 end, 1.25)
-    Util.New("UIGradient", { Rotation = 18, Theme = { Color = function(t) return ColorSequence.new({ColorSequenceKeypoint.new(0,t.Surface),ColorSequenceKeypoint.new(.5,t.Background),ColorSequenceKeypoint.new(1,t.Surface)}) end }, Parent = root })
+    local stroke = Util.Stroke(root, "Stroke", function() return hover and 0.16 or 0.34 end, 1.1)
+    Util.New("UIGradient", { Rotation = 90, Theme = { Color = function(t) return ColorSequence.new(t.Surface, t.Background) end }, Parent = root })
     local bar = Util.New("TextButton", {
         Name = "IslandBar", Size = UDim2.new(1, 0, 0, height), Text = "", AutoButtonColor = false,
         BackgroundTransparency = 1, Parent = root,
@@ -465,29 +465,29 @@ function Overlays:_buildLiquidOpenButton(config)
     })
     local displayTitle = config.Title or tostring(window.Def.Title or "Menu"):gsub("%s+v%d+[%d%.]*$", "")
     local name = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 28 or 40, 0), Size = UDim2.fromOffset(compact and 82 or 112, height),
+        Position = UDim2.fromOffset(compact and 30 or 40, 0), Size = UDim2.fromOffset(compact and 82 or 108, height),
         BackgroundTransparency = 1, Text = displayTitle,
         TextSize = compact and 11 or 13, Font = Enum.Font.GothamSemibold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
         Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local status = Util.New("TextLabel", {
-        Position = UDim2.fromOffset(compact and 112 or 154, 0), Size = UDim2.fromOffset(compact and 42 or 52, height),
-        BackgroundTransparency = 1, Text = config.Status or "OPEN",
-        TextSize = compact and 8 or 9, Font = Enum.Font.GothamMedium,
+        Position = UDim2.fromOffset(compact and 112 or 150, 0), Size = UDim2.fromOffset(compact and 52 or 66, height),
+        BackgroundTransparency = 1, Text = config.Version or config.Status or "OPEN",
+        TextSize = compact and 9 or 10, Font = Enum.Font.GothamSemibold,
         TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
-        Theme = { TextColor3 = "SubText" }, Parent = bar,
+        Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local stats = Util.New("TextLabel", {
         Position = UDim2.new(1, compact and -80 or -104, 0, 0), Size = UDim2.fromOffset(compact and 54 or 72, height),
         BackgroundTransparency = 1, Text = "-- fps · --ms", Font = Enum.Font.Code,
-        TextSize = compact and 8 or 10, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
-        Theme = { TextColor3 = "TextMuted" }, Parent = bar,
+        TextSize = compact and 9 or 11, TextXAlignment = Enum.TextXAlignment.Right, Visible = not compact,
+        Theme = { TextColor3 = "Text" }, Parent = bar,
     })
     local caret = Util.Icon("chevron-down", {
         Size = UDim2.fromOffset(compact and 12 or 14, compact and 12 or 14),
         Position = UDim2.new(1, compact and -19 or -24, 0.5, compact and -6 or -7),
-        Color = "TextMuted", Parent = bar,
+        Color = "Text", Parent = bar,
     })
     local drawer = Util.New("Frame", {
         Position = UDim2.fromOffset(10, height + 3), Size = UDim2.new(1, -20, 0, openHeight - height - 12),
@@ -592,7 +592,7 @@ function Overlays:_buildLiquidOpenButton(config)
         local ping = 0
         pcall(function() ping = math.floor(Services.Players.LocalPlayer:GetNetworkPing() * 1000 + 0.5) end)
         stats.Text = string.format("%d fps · %dms", fps, ping)
-        status.Text = self._OpenButtonStatus or config.Status or "Active"
+        status.Text = self._OpenButtonStatus or config.Version or config.Status or "Active"
         if not window.Minimized and expanded then setExpanded(false) end
         frames, elapsed = 0, 0
     end))
