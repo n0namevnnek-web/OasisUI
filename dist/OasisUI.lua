@@ -2137,7 +2137,7 @@ end
 
 local function keybindsHome(bounds) return Vector2.new(14, math.floor(bounds.Y * 0.4)) end
 local function watermarkHome() return Vector2.new(14, 14) end
-local function mobileHome(bounds) return Vector2.new(14, math.floor(bounds.Y * 0.5) - 23) end
+local function mobileHome(bounds) return Vector2.new(math.floor((bounds.X - 38) / 2), 12) end
 
 -- keybind list ----------------------------------------------------------------
 
