@@ -5374,8 +5374,12 @@ function Window:SetMinimized(minimized)
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
         local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 138, 240)
+        local saved = self.Interface.MinimizedPosition
+        local position = type(saved) == "table"
+            and UDim2.new(0.5, tonumber(saved[1]) or 0, 0, (tonumber(saved[2]) or 0) + 28)
+            or UDim2.new(0.5, 0, 0, 12 + TOP / 2)
         root.Visible = true
-        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP) })
+        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP), Position = position })
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
         -- Restore content synchronously. Tween.Completed may not run when a
