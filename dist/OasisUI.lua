@@ -6283,6 +6283,9 @@ end
 __modules["Core/Icons"] = function(...)
 -- lucide subset; regenerate with build/icons.mjs, extend at runtime with Library:AddIcons
 return {
+    ["fish"]                   = "rbxassetid://124360663785796",
+    ["fish-symbol"]            = "rbxassetid://118475177681618",
+    ["fishing-rod"]            = "rbxassetid://71754848048049",
     ["activity"]               = "rbxassetid://94212016861936",
     ["alarm-clock"]            = "rbxassetid://126259032907535",
     ["arrow-down"]             = "rbxassetid://98764963621439",
@@ -7279,7 +7282,6 @@ local IconAliases = {
     ["edit-2"] = "pencil",
     ["edit-3"] = "pencil",
     ["feather"] = "wind",
-    ["fish"] = "droplet",
     ["footprints"] = "move",
     ["heart-pulse"] = "heart",
     ["home"] = "house",

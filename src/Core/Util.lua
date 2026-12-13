@@ -133,7 +133,6 @@ local IconAliases = {
     ["edit-2"] = "pencil",
     ["edit-3"] = "pencil",
     ["feather"] = "wind",
-    ["fish"] = "droplet",
     ["footprints"] = "move",
     ["heart-pulse"] = "heart",
     ["home"] = "house",
