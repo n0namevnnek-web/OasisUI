@@ -1062,21 +1062,17 @@ function Window:SetMinimized(minimized)
     local root = self.Root
     if self.Minimized then
         if self._slideTween then self._slideTween:Cancel(); self._slideTween = nil end
-        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
         self._restoreSize = root.Size
         self._restorePosition = root.Position
         self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = false, false, false
         self.TopDivider.Visible, self.Grip.Visible = false, false
         self.Actions.Search.Visible = false
         self.SubtitleLabel.Visible = false
-        -- A window that opts out of the floating button must keep a way back.
-        -- Create the opener on demand so minimizing can never strand the UI.
-        if self.Overlays and not self.Overlays.Mobile then self.Overlays:SetMobileButton(true) end
-        root.Visible = false
-        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(true) end
+        local width = math.max(self.TitleLabel.Parent.AbsoluteSize.X / self:GetScale() + 138, 240)
+        root.Visible = true
+        Util.Tween(root, 0.35, { Size = UDim2.fromOffset(width, TOP) })
         self.MinimizeIcon.Image = Util.IconId("maximize-2")
     else
-        if self.Overlays and self.Overlays.SetMinimizeButtonVisible then self.Overlays:SetMinimizeButtonVisible(false) end
         -- Restore content synchronously. Tween.Completed may not run when a
         -- second key press or a visibility animation interrupts the tween.
         self.Sidebar.Visible, self.Content.Visible, self.SideDivider.Visible = true, true, true
