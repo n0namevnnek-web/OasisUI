@@ -2139,6 +2139,13 @@ local function keybindsHome(bounds) return Vector2.new(14, math.floor(bounds.Y *
 local function watermarkHome() return Vector2.new(14, 14) end
 local function mobileHome(bounds) return Vector2.new(math.floor((bounds.X - 38) / 2), 12) end
 local function brandedMobileHome(bounds) return Vector2.new(math.max(8, bounds.X - 54), 82) end
+local function configuredMobileHome(bounds, options)
+    local position = options and options.Position
+    if typeof(position) == "UDim2" then
+        return Vector2.new(bounds.X * position.X.Scale + position.X.Offset, bounds.Y * position.Y.Scale + position.Y.Offset)
+    end
+    return brandedMobileHome(bounds)
+end
 
 -- keybind list ----------------------------------------------------------------
 
@@ -2520,17 +2527,28 @@ function Overlays:_brandedMobileButton(on)
             TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
             Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -48, 1, 0), Parent = button,
         })
-        self.Mobile, self.MobileParts = button, { Corner = corner, Logo = logo, Title = title, Fallback = fallback, Stroke = stroke }
+        local positionKey = typeof(options.Position) == "UDim2" and "StyledOpenButtonPosV2" or "StyledOpenButtonPos"
+        self.Mobile, self.MobileParts = button, {
+            Corner = corner, Logo = logo, Title = title, Fallback = fallback, Stroke = stroke, PositionKey = positionKey,
+        }
         local function syncLogo()
-            if button.Parent then fallback.Visible = not logo.IsLoaded; logo.Visible = logo.IsLoaded end
+            if button.Parent then
+                -- Keep the supplied brand image visible while Roblox finishes
+                -- fetching it. IsLoaded can remain false briefly in CoreGui.
+                logo.Visible = true
+                fallback.Visible = false
+            end
         end
         window.Maid:Give(logo:GetPropertyChangedSignal("IsLoaded"):Connect(syncLogo))
-        task.delay(4, syncLogo)
-        restore(window, "StyledOpenButtonPos", button, brandedMobileHome)
+        task.spawn(function()
+            pcall(function() game:GetService("ContentProvider"):PreloadAsync({ logo }) end)
+            syncLogo()
+        end)
+        restore(window, positionKey, button, function(bounds) return configuredMobileHome(bounds, options) end)
         window.Maid:Give(Drag.Attach(button, button, {
             Margin = 8, Scale = function() return Layer.Scale end,
             OnEnd = function(moved)
-                if moved then savePosition(window, "StyledOpenButtonPos", button) else window:Toggle() end
+                if moved then savePosition(window, positionKey, button) else window:Toggle() end
             end,
         }))
         window.Maid:Give(button.MouseEnter:Connect(function()
@@ -2558,10 +2576,15 @@ function Overlays:SetOpenButtonStyle(style)
     parts.Title.Visible = classic
     parts.Fallback.Position = classic and UDim2.new(0, 8, 0, 0) or UDim2.fromScale(0, 0)
     parts.Fallback.Size = classic and UDim2.fromOffset(26, 36) or UDim2.fromScale(1, 1)
-    parts.Fallback.Visible = not parts.Logo.IsLoaded
-    parts.Logo.Visible = parts.Logo.IsLoaded
-    if type(self.Window.Interface.StyledOpenButtonPos) ~= "table" then
-        button.Position = UDim2.fromOffset(math.max(8, Layer.Bounds().X - newWidth - 12), 82)
+    -- The supplied image id is the brand mark. Keep it as the only icon:
+    -- ImageLabel.IsLoaded can stay false on some executor/CoreGui combinations
+    -- even when Roblox will resolve the asset, so a text placeholder is noisy.
+    parts.Fallback.Visible = false
+    parts.Logo.Visible = true
+    local positionKey = parts.PositionKey or "StyledOpenButtonPos"
+    if type(self.Window.Interface[positionKey]) ~= "table" then
+        local point = configuredMobileHome(Layer.Bounds(), self.Window.Def.OpenButton)
+        button.Position = UDim2.fromOffset(point.X, point.Y)
     end
     task.delay(0.05, function() if button.Parent then clamp(button) end end)
     return true
