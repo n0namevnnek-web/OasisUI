@@ -1,4 +1,4 @@
--- OasisUI v1.9.0 | MIT License | https://github.com/n0namevnnek-web/OasisUI
+-- OasisUI v1.9.1 | MIT License | https://github.com/n0namevnnek-web/OasisUI
 -- generated from src/ by build/bundle.mjs, do not edit
 local __modules, __cache = {}, {}
 local function import(name)
@@ -2138,6 +2138,7 @@ end
 local function keybindsHome(bounds) return Vector2.new(14, math.floor(bounds.Y * 0.4)) end
 local function watermarkHome() return Vector2.new(14, 14) end
 local function mobileHome(bounds) return Vector2.new(math.floor((bounds.X - 38) / 2), 12) end
+local function brandedMobileHome(bounds) return Vector2.new(math.max(8, bounds.X - 54), 82) end
 
 -- keybind list ----------------------------------------------------------------
 
@@ -2488,8 +2489,91 @@ end
 
 -- mobile button ---------------------------------------------------------------
 
+-- Optional compact branded opener. The legacy pill remains the default for
+-- existing consumers. Script authors can select Icon or Classic explicitly.
+function Overlays:_brandedMobileButton(on)
+    local window = self.Window
+    local options = window.Def.OpenButton
+    if on and not self.Mobile then
+        local button = window.Maid:Give(Util.New("ImageButton", {
+            Name = "MenuButton", Size = UDim2.fromOffset(42, 42),
+            BackgroundColor3 = Color3.fromRGB(12, 15, 20), BackgroundTransparency = 0.12,
+            BorderSizePixel = 0, AutoButtonColor = false, Parent = Layer.Hud,
+        }))
+        local corner = Util.Corner(11, button)
+        local stroke = Util.New("UIStroke", {
+            Color = Color3.fromRGB(91, 105, 125), Transparency = 0.34, Thickness = 1, Parent = button,
+        })
+        local logo = Util.New("ImageLabel", {
+            Name = "Logo", BackgroundTransparency = 1, Image = options.Logo or window.Def.Icon or "",
+            ScaleType = Enum.ScaleType.Fit, Size = UDim2.fromOffset(26, 26),
+            AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Parent = button,
+        })
+        local fallback = Util.New("TextLabel", {
+            BackgroundTransparency = 1, Text = "N", Font = Enum.Font.GothamBold, TextSize = 17,
+            TextColor3 = Color3.fromRGB(239, 243, 250), Size = UDim2.fromScale(1, 1),
+            Parent = button, Visible = false,
+        })
+        local title = Util.New("TextLabel", {
+            BackgroundTransparency = 1, Text = options.Title or "NNVN Hub", Font = Enum.Font.GothamMedium,
+            TextColor3 = Color3.fromRGB(239, 243, 250), TextSize = 12,
+            TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd,
+            Position = UDim2.fromOffset(40, 0), Size = UDim2.new(1, -48, 1, 0), Parent = button,
+        })
+        self.Mobile, self.MobileParts = button, { Corner = corner, Logo = logo, Title = title, Fallback = fallback, Stroke = stroke }
+        local function syncLogo()
+            if button.Parent then fallback.Visible = not logo.IsLoaded; logo.Visible = logo.IsLoaded end
+        end
+        window.Maid:Give(logo:GetPropertyChangedSignal("IsLoaded"):Connect(syncLogo))
+        task.delay(4, syncLogo)
+        restore(window, "StyledOpenButtonPos", button, brandedMobileHome)
+        window.Maid:Give(Drag.Attach(button, button, {
+            Margin = 8, Scale = function() return Layer.Scale end,
+            OnEnd = function(moved)
+                if moved then savePosition(window, "StyledOpenButtonPos", button) else window:Toggle() end
+            end,
+        }))
+        window.Maid:Give(button.MouseEnter:Connect(function()
+            Util.Tween(stroke, 0.14, { Transparency = 0.05 })
+        end))
+        window.Maid:Give(button.MouseLeave:Connect(function()
+            Util.Tween(stroke, 0.14, { Transparency = 0.34 })
+        end))
+        self:SetOpenButtonStyle(window.Interface.OpenButtonStyle or options.Style or "Icon")
+    end
+    if self.Mobile then self.Mobile.Visible = on == true end
+end
+
+function Overlays:SetOpenButtonStyle(style)
+    local button, parts = self.Mobile, self.MobileParts
+    if not button or not parts then return false end
+    style = style == "Classic" and "Classic" or "Icon"
+    local classic = style == "Classic"
+    local newWidth = classic and 158 or 42
+    button.Size = UDim2.fromOffset(newWidth, classic and 36 or 42)
+    parts.Corner.CornerRadius = UDim.new(0, classic and 9 or 11)
+    parts.Logo.AnchorPoint = classic and Vector2.new(0, 0.5) or Vector2.new(0.5, 0.5)
+    parts.Logo.Position = classic and UDim2.new(0, 10, 0.5, 0) or UDim2.fromScale(0.5, 0.5)
+    parts.Logo.Size = classic and UDim2.fromOffset(22, 22) or UDim2.fromOffset(26, 26)
+    parts.Title.Visible = classic
+    parts.Fallback.Position = classic and UDim2.new(0, 8, 0, 0) or UDim2.fromScale(0, 0)
+    parts.Fallback.Size = classic and UDim2.fromOffset(26, 36) or UDim2.fromScale(1, 1)
+    parts.Fallback.Visible = not parts.Logo.IsLoaded
+    parts.Logo.Visible = parts.Logo.IsLoaded
+    if type(self.Window.Interface.StyledOpenButtonPos) ~= "table" then
+        button.Position = UDim2.fromOffset(math.max(8, Layer.Bounds().X - newWidth - 12), 82)
+    end
+    task.delay(0.05, function() if button.Parent then clamp(button) end end)
+    return true
+end
+
 function Overlays:SetMobileButton(on)
     local window = self.Window
+    if type(window.Def.OpenButton) == "table"
+        and (window.Def.OpenButton.Style == nil or window.Def.OpenButton.Style == "Icon" or window.Def.OpenButton.Style == "Classic") then
+        self:_brandedMobileButton(on)
+        return
+    end
     if on and not self.Mobile then
         local button = window.Maid:Give(Util.New("ImageButton", {
             Name = "MenuButton",
@@ -4363,6 +4447,7 @@ local INTERFACE = {
     AutoSave = false,        -- configs: changes go into the loaded config (def.AutoSave sets the default)
     ButtonScale = 100,       -- on-screen buttons, percent
     ButtonTransparency = 15,
+    OpenButtonStyle = "Icon", -- "Icon" | "Classic"; used only with Def.OpenButton table
 }
 
 -- def: Title, Subtitle, Icon, Folder, Size, MinSize, Theme, ThemeOverrides, Tags, ToggleKey, Search, Settings,
@@ -5601,6 +5686,62 @@ function Window:SelectTab(tab, focus, silent)
             column.CanvasPosition = Vector2.new(0, math.max(offset / self:GetScale(), 0))
         end)
     end
+end
+
+-- Reopen the menu and focus the exact control when given an element, or its
+-- section when given a module/tab. This also backs clickable activity rows.
+function Window:FocusControl(control)
+    if not control or self.Destroyed then return false end
+    local module = control.Module or (control.Tab and control)
+    if module and module.Kind == "Tab" then module = nil end
+    local tab = module and module.Tab or (control.Page and control)
+    if not tab and control.Module and control.Module.Kind == "Tab" then tab = control.Module end
+    if not tab then return false end
+    self:SetVisible(true)
+    self:SelectTab(tab, module)
+    if module and control ~= module and module.SetExpanded then
+        module:SetExpanded(true)
+        task.delay(0.28, function()
+            if self.Destroyed then return end
+            local top = tab.Parent or tab
+            local page = top:PageOf(module)
+            local view = page and page:Find(module)
+            local column = view and page.Columns[view.Column]
+            if not column then return end
+            for frame in pairs(control._FocusFrames or {}) do
+                if frame.Parent and frame:IsDescendantOf(column) then
+                    local offset = frame.AbsolutePosition.Y - column.AbsolutePosition.Y + column.CanvasPosition.Y - 12
+                    column.CanvasPosition = Vector2.new(0, math.max(offset / self:GetScale(), 0))
+                    break
+                end
+            end
+        end)
+    elseif module == nil and control ~= tab then
+        task.delay(0.12, function()
+            if self.Destroyed then return end
+            local page = tab.Page
+            for frame in pairs(control._FocusFrames or {}) do
+                if frame.Parent then
+                    for _, column in page and page.Columns or {} do
+                        if frame:IsDescendantOf(column) then
+                            local offset = frame.AbsolutePosition.Y - column.AbsolutePosition.Y + column.CanvasPosition.Y - 12
+                            column.CanvasPosition = Vector2.new(0, math.max(offset / self:GetScale(), 0))
+                            return
+                        end
+                    end
+                end
+            end
+        end)
+    end
+    return true
+end
+
+function Window:SetOpenButtonStyle(style)
+    if style ~= "Classic" and style ~= "Icon" then return false end
+    if not self.Overlays:SetOpenButtonStyle(style) then return false end
+    self.Interface.OpenButtonStyle = style
+    self:SaveState()
+    return true
 end
 
 -- every module of every tab and sub-tab
@@ -7755,6 +7896,11 @@ function Base:Mount(parent, maid, order)
         if index then table.remove(self._mounts, index) end
     end)
     local frame = self:Render(parent, mount)
+    if frame then
+        self._FocusFrames = self._FocusFrames or {}
+        self._FocusFrames[frame] = true
+        mount:Give(function() self._FocusFrames[frame] = nil end)
+    end
     if frame then frame.LayoutOrder = order or 0 end
     return frame
 end
@@ -11275,5 +11421,5 @@ return Library
 end
 
 local Library = import("init")
-Library.Version = "1.9.0"
+Library.Version = "1.9.1"
 return Library
